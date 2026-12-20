@@ -1,6 +1,7 @@
 using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Repositories;
+using AspCoreFirstApp.Services;
 using AspCoreFirstApp.Models.ViewModel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -13,11 +14,11 @@ namespace AspCoreFirstApp.Controllers
     {
         private readonly CatalogDbContext _db;
         private readonly RentalDbContext _rentalDb;
-        private readonly RentalService _rentals;
+        private readonly IRentalService _rentals;
         private readonly IReviewRepository _reviews;
 
         public MovieController(CatalogDbContext db, RentalDbContext rentalDb,
-            RentalService rentals, IReviewRepository reviews)
+            IRentalService rentals, IReviewRepository reviews)
         {
             _db = db;
             _rentalDb = rentalDb;

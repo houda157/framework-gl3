@@ -11,6 +11,7 @@
         <tr>
             <th>@Html.DisplayNameFor(m => m.Id)</th>
             <th>@Html.DisplayNameFor(m => m.Name)</th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
@@ -19,6 +20,7 @@
             <tr>
                 <td>@item.Id</td>
                 <td>@item.Name</td>
+                <td><a asp-action="AvailableMovies" asp-route-id="@item.Id">Films disponibles</a></td>
             </tr>
         }
     </tbody>

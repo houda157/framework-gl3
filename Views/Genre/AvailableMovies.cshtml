@@ -1,0 +1,46 @@
+@model List<AspCoreFirstApp.Models.Movie>
+@{
+    ViewData["Title"] = "Films disponibles";
+    var genreId = (Guid)ViewData["GenreId"]!;
+    var sortOrder = ViewData["SortOrder"] as string;
+    var currentPage = (int)ViewData["Page"]!;
+    var pageSize = (int)ViewData["PageSize"]!;
+    var tooEarly = (bool)ViewData["TooEarly"]!;
+}
+<h1>Films disponibles</h1>
+
+<p>
+    <a asp-action="AvailableMovies" asp-route-id="@genreId" asp-route-page="@currentPage" asp-route-pageSize="@pageSize"
+       asp-route-sortOrder="@(sortOrder == "name_desc" ? "name" : "name_desc")" asp-route-tooEarly="@tooEarly">Trier par nom</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr><th>Nom</th><th>Genre</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var m in Model)
+        {
+            <tr>
+                <td>@m.Name</td>
+                <td>@m.Genre?.Name</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<p>
+    @if (currentPage > 1)
+    {
+        <a asp-action="AvailableMovies" asp-route-id="@genreId" asp-route-sortOrder="@sortOrder"
+           asp-route-page="@(currentPage - 1)" asp-route-pageSize="@pageSize" asp-route-tooEarly="@tooEarly">Précédent</a>
+    }
+    <span>Page @currentPage</span>
+    @if (Model.Count == pageSize)
+    {
+        <a asp-action="AvailableMovies" asp-route-id="@genreId" asp-route-sortOrder="@sortOrder"
+           asp-route-page="@(currentPage + 1)" asp-route-pageSize="@pageSize" asp-route-tooEarly="@tooEarly">Suivant</a>
+    }
+</p>
+
+<a asp-action="Index">Retour aux genres</a>

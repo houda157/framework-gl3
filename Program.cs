@@ -40,7 +40,7 @@ builder.Services.AddScoped<IMovieRepository, MovieRepository>();
 builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 // Services (I.4).
 builder.Services.AddScoped<IMovieService, MovieService>();
-builder.Services.AddScoped<RentalService>();
+builder.Services.AddScoped<IRentalService, RentalService>();
 
 var app = builder.Build();
 
