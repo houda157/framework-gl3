@@ -7,10 +7,10 @@ namespace AspCoreFirstApp.Controllers
 {
     public class ReviewController : Controller
     {
-        private readonly ApplicationDbContext _db;
+        private readonly CatalogDbContext _db;
         private readonly ReviewService _reviews;
 
-        public ReviewController(ApplicationDbContext db, ReviewService reviews)
+        public ReviewController(CatalogDbContext db, ReviewService reviews)
         {
             _db = db;
             _reviews = reviews;

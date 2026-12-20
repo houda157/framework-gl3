@@ -1,4 +1,5 @@
 using AspCoreFirstApp.Data;
+using AspCoreFirstApp.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
@@ -7,7 +8,7 @@ var builder =WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+builder.Services.AddDbContext<CatalogDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddDbContext<RentalDbContext>(options =>
@@ -22,6 +23,9 @@ builder.Services.AddSingleton<IMongoClient>(sp =>
     settings.ServerSelectionTimeout = TimeSpan.FromSeconds(3); // fail fast if MongoDB is down
     return new MongoClient(settings);
 });
+// Generic repository, registered as in the TP (I.2).
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+
 builder.Services.AddSingleton<ReviewService>();
 builder.Services.AddScoped<RentalService>();
 

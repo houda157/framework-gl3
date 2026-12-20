@@ -10,12 +10,12 @@ namespace AspCoreFirstApp.Controllers
 {
     public class MovieController : Controller
     {
-        private readonly ApplicationDbContext _db;
+        private readonly CatalogDbContext _db;
         private readonly RentalDbContext _rentalDb;
         private readonly RentalService _rentals;
         private readonly ReviewService _reviewService;
 
-        public MovieController(ApplicationDbContext db, RentalDbContext rentalDb,
+        public MovieController(CatalogDbContext db, RentalDbContext rentalDb,
             RentalService rentals, ReviewService reviewService)
         {
             _db = db;
