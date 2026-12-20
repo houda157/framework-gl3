@@ -1,14 +1,17 @@
+using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
-namespace AspCoreFirstApp.Data;
+namespace AspCoreFirstApp.Repositories;
 
-public class ReviewService
+// MongoDB access (moved from Data/ReviewService.cs). Each method writes
+// directly to MongoDB: no DbContext, no change tracking, no SaveChanges.
+public class ReviewRepository : IReviewRepository
 {
     private readonly IMongoCollection<Review> _reviews;
 
-    public ReviewService(IMongoClient client, IOptions<MongoSettings> options)
+    public ReviewRepository(IMongoClient client, IOptions<MongoSettings> options)
     {
         var db = client.GetDatabase(options.Value.DatabaseName);
         _reviews = db.GetCollection<Review>("reviews");

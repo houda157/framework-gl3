@@ -1,5 +1,6 @@
 using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
+using AspCoreFirstApp.Repositories;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,9 +9,9 @@ namespace AspCoreFirstApp.Controllers
     public class ReviewController : Controller
     {
         private readonly CatalogDbContext _db;
-        private readonly ReviewService _reviews;
+        private readonly IReviewRepository _reviews;
 
-        public ReviewController(CatalogDbContext db, ReviewService reviews)
+        public ReviewController(CatalogDbContext db, IReviewRepository reviews)
         {
             _db = db;
             _reviews = reviews;

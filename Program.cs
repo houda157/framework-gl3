@@ -33,7 +33,10 @@ builder.Services.AddScoped<IGenericRepository<MembershipType>, GenericRepository
 // Unit of Work (Q2): the single place where SaveChangesAsync() is called.
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-builder.Services.AddSingleton<ReviewService>();
+// Specific repositories (I.3).
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+// MongoDB: the client is a thread-safe singleton, so the repository can be one too.
+builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 builder.Services.AddScoped<RentalService>();
 
 var app = builder.Build();

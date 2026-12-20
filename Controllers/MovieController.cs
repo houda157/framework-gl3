@@ -1,5 +1,6 @@
 using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
+using AspCoreFirstApp.Repositories;
 using AspCoreFirstApp.Models.ViewModel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -13,15 +14,15 @@ namespace AspCoreFirstApp.Controllers
         private readonly CatalogDbContext _db;
         private readonly RentalDbContext _rentalDb;
         private readonly RentalService _rentals;
-        private readonly ReviewService _reviewService;
+        private readonly IReviewRepository _reviews;
 
         public MovieController(CatalogDbContext db, RentalDbContext rentalDb,
-            RentalService rentals, ReviewService reviewService)
+            RentalService rentals, IReviewRepository reviews)
         {
             _db = db;
             _rentalDb = rentalDb;
             _rentals = rentals;
-            _reviewService = reviewService;
+            _reviews = reviews;
         }
 
         // GET: Movie?sortOrder=name_desc&page=2&pageSize=5
@@ -73,8 +74,8 @@ namespace AspCoreFirstApp.Controllers
 
             // Reviews live in MongoDB: a MongoDB failure must not break the page.
            
-                viewModel.Reviews = await _reviewService.GetByMovieAsync(id);
-                var (average, count) = await _reviewService.GetAverageAsync(id);
+                viewModel.Reviews = await _reviews.GetByMovieAsync(id);
+                var (average, count) = await _reviews.GetAverageAsync(id);
                 viewModel.AverageRating = average;
                 viewModel.ReviewCount = count;
             
@@ -102,7 +103,7 @@ namespace AspCoreFirstApp.Controllers
                 .ToList();
             try
             {
-                await _reviewService.AddAsync(review);
+                await _reviews.AddAsync(review);
                 TempData["ReviewSuccess"] = "Merci pour votre avis.";
             }
             catch (Exception)
