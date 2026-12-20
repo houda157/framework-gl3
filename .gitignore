@@ -1,0 +1,26 @@
+# Build output
+bin/
+obj/
+
+# IDE / editor
+.vs/
+.idea/
+*.user
+*.suo
+*.swp
+
+# Local databases and logs
+*.db
+*.db-shm
+*.db-wal
+*.mdf
+*.ldf
+*.log
+
+# Local secrets (if you add any)
+appsettings.*.local.json
+.env
+
+# OS junk
+Thumbs.db
+.DS_Store

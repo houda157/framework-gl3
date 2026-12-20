@@ -1,0 +1,40 @@
+@model AspCoreFirstApp.Models.Review
+@{
+    var movie = (AspCoreFirstApp.Models.Movie)ViewBag.Movie;
+    ViewData["Title"] = "Add a review";
+}
+<h1>Add a review</h1>
+<h4>@movie.Name</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="MovieId" />
+            <div class="form-group mb-3">
+                <label asp-for="Rating" class="control-label"></label>
+                <input asp-for="Rating" type="number" min="1" max="5" class="form-control" />
+                <span asp-validation-for="Rating" class="text-danger"></span>
+            </div>
+            <div class="form-group mb-3">
+                <label asp-for="Comment" class="control-label"></label>
+                <textarea asp-for="Comment" class="form-control"></textarea>
+                <span asp-validation-for="Comment" class="text-danger"></span>
+            </div>
+            <div class="form-group mb-3">
+                <label for="tags" class="control-label">Tags (comma separated)</label>
+                <input id="tags" name="tags" value="@(ViewBag.Tags as string)" class="form-control" />
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+<div>
+    <a asp-action="Index" asp-route-movieId="@movie.Id">Back to Reviews</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

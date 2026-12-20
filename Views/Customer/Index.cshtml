@@ -1,0 +1,32 @@
+@model IEnumerable<AspCoreFirstApp.Models.ViewModel.CustomerListItem>
+@{
+    ViewData["Title"] = "Customers";
+}
+<h1>Customers</h1>
+<p>
+    <a asp-action="Create">Create New</a> |
+    <a asp-action="Index" asp-route-mode="select">Select</a> |
+    <a asp-action="Index" asp-route-mode="include">Include</a>
+    (mode: @ViewData["Mode"])
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Membership</th>
+            <th>Discount</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>@item.Email</td>
+                <td>@item.MembershipName</td>
+                <td>@item.DiscountPercent %</td>
+            </tr>
+        }
+    </tbody>
+</table>

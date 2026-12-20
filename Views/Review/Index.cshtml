@@ -1,0 +1,31 @@
+@model IEnumerable<AspCoreFirstApp.Models.Review>
+@{
+    var movie = (AspCoreFirstApp.Models.Movie)ViewBag.Movie;
+    ViewData["Title"] = "Reviews";
+}
+<h1>Reviews - @movie.Name</h1>
+<p>
+    <a asp-action="Create" asp-route-movieId="@movie.Id">Add a review</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>Rating</th>
+            <th>Comment</th>
+            <th>Tags</th>
+            <th>Date</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Rating / 5</td>
+                <td>@item.Comment</td>
+                <td>@string.Join(", ", item.Tags)</td>
+                <td>@item.CreatedAt.ToLocalTime().ToString("g")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+<a asp-controller="Movie" asp-action="Index">Back to Movies</a>
