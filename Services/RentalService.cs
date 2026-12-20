@@ -91,4 +91,25 @@ public class RentalService : IRentalService
 
         return await _customers.Query().AverageAsync(c => (double)c.Rentals.Count());
     }
+
+    public async Task<List<RentalHistoryItemVm>> GetRentalHistoryAsync(int customerId)
+    {
+        var rentals = await _rentals.Query()
+                                    .Where(r => r.CustomerId == customerId)
+                                    .OrderByDescending(r => r.RentedAt)
+                                    .ToListAsync();
+
+        var movieIds = rentals.Select(r => r.MovieId).Distinct().ToList();
+
+        var titles = await _movies.Query()
+                                  .Where(m => movieIds.Contains(m.Id))
+                                  .ToDictionaryAsync(m => m.Id, m => m.Name);
+
+        return rentals.Select(r => new RentalHistoryItemVm
+                      {
+                          Title = titles.GetValueOrDefault(r.MovieId, "(film supprimé)"),
+                          RentedAt = r.RentedAt
+                      })
+                      .ToList();
+    }
 }

@@ -1,6 +1,7 @@
 using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Models.ViewModel;
+using AspCoreFirstApp.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,13 @@ namespace AspCoreFirstApp.Controllers
     public class CustomerController : Controller
     {
         private readonly RentalDbContext _db;
-        public CustomerController(RentalDbContext db) => _db = db;
+        private readonly IRentalService _rentalService;
+
+        public CustomerController(RentalDbContext db, IRentalService rentalService)
+        {
+            _db = db;
+            _rentalService = rentalService;
+        }
 
         // GET: Customer              -> Select to a ViewModel (useful columns only)
         // GET: Customer?mode=include -> Include (loads whole entities)
@@ -29,6 +36,7 @@ namespace AspCoreFirstApp.Controllers
                 items = (await query.ToListAsync())
                     .Select(c => new CustomerListItem
                     {
+                        Id = c.Id,
                         Name = c.Name,
                         Email = c.Email,
                         MembershipName = c.MembershipType?.Name,
@@ -42,6 +50,7 @@ namespace AspCoreFirstApp.Controllers
                     .OrderBy(c => c.Name)
                     .Select(c => new CustomerListItem
                     {
+                        Id = c.Id,
                         Name = c.Name,
                         Email = c.Email,
                         MembershipName = c.MembershipType!.Name,
@@ -54,6 +63,12 @@ namespace AspCoreFirstApp.Controllers
 
             ViewData["Mode"] = mode == "include" ? "include" : "select";
             return View(items);
+        }
+
+        public async Task<IActionResult> History(int id)
+        {
+            ViewData["CustomerId"] = id;
+            return View(await _rentalService.GetRentalHistoryAsync(id));
         }
 
         public IActionResult Create()

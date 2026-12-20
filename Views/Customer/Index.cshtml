@@ -16,6 +16,7 @@
             <th>Email</th>
             <th>Membership</th>
             <th>Discount</th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
@@ -26,6 +27,7 @@
                 <td>@item.Email</td>
                 <td>@item.MembershipName</td>
                 <td>@item.DiscountPercent %</td>
+                <td><a asp-action="History" asp-route-id="@item.Id">Historique</a></td>
             </tr>
         }
     </tbody>
