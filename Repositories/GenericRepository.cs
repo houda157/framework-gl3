@@ -3,13 +3,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AspCoreFirstApp.Repositories;
 
-// TP version (I.2): the repository asks for the base type DbContext.
-public class GenericRepository<T> : IGenericRepository<T> where T : class
+// Q1 fix: the repository receives the CONCRETE context (TContext) instead of
+// the base type DbContext, which is not registered and would be ambiguous
+// with two contexts (CatalogDbContext, RentalDbContext).
+public class GenericRepository<T, TContext> : IGenericRepository<T>
+    where T : class
+    where TContext : DbContext
 {
-    protected readonly DbContext _context;
+    protected readonly TContext _context;
     protected readonly DbSet<T> _dbSet;
 
-    public GenericRepository(DbContext context)
+    public GenericRepository(TContext context)
     {
         _context = context;
         _dbSet = context.Set<T>();

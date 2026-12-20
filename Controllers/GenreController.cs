@@ -11,8 +11,7 @@ namespace AspCoreFirstApp.Controllers
         private readonly CatalogDbContext _db;
         private readonly IGenericRepository<Genre> _genres;
 
-        // Q1: asking for IGenericRepository<Genre> makes the container build
-        // GenericRepository<Genre>, which needs a DbContext -> InvalidOperationException.
+        // Q1: IGenericRepository<Genre> now resolves to GenericRepository<Genre, CatalogDbContext>.
         public GenreController(CatalogDbContext db, IGenericRepository<Genre> genres)
         {
             _db = db;
@@ -20,7 +19,7 @@ namespace AspCoreFirstApp.Controllers
         }
 
         public async Task<IActionResult> Index()
-            => View(await _db.Genres.AsNoTracking().ToListAsync());
+            => View(await _genres.GetAllAsync());   // read through the generic repository
 
         public IActionResult Create() => View();
 

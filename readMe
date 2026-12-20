@@ -1,0 +1,9 @@
+Q1 :
+L'erreur InvalidOperationException ("Unable to resolve service for type 'Microsoft.EntityFrameworkCore.DbContext'") apparaît à l'ouverture de /Genre.
+GenericRepository<T> demande un DbContext, mais AddDbContext enregistre seulement les types concrets CatalogDbContext et RentalDbContext : aucun DbContext n'est disponible dans le conteneur.
+Même si DbContext était enregistré, le conteneur ne saurait pas lequel des deux contextes choisir.
+Solution : le repository reçoit le contexte concret avec un paramètre de type en plus, GenericRepository<T, TContext> (Repositories/GenericRepository.cs).
+Dans Program.cs, chaque entité est liée à son contexte : Movie et Genre -> CatalogDbContext, Customer, Rental et MembershipType -> RentalDbContext.
+Les services gardent IGenericRepository<T> et n'ont pas besoin de savoir dans quelle base se trouve l'entité.
+Alternative 1 : mettre TContext aussi dans l'interface, avec une seule ligne d'enregistrement, mais chaque service devrait connaître la base, et une mauvaise paire compile puis plante à l'exécution.
+Alternative 2 : un repository spécifique par contexte, mais le même code CRUD serait dupliqué.

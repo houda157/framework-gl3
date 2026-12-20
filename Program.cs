@@ -1,4 +1,5 @@
 using AspCoreFirstApp.Data;
+using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -23,8 +24,12 @@ builder.Services.AddSingleton<IMongoClient>(sp =>
     settings.ServerSelectionTimeout = TimeSpan.FromSeconds(3); // fail fast if MongoDB is down
     return new MongoClient(settings);
 });
-// Generic repository, registered as in the TP (I.2).
-builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+// Generic repositories (Q1): each entity is linked to the context that owns it.
+builder.Services.AddScoped<IGenericRepository<Movie>, GenericRepository<Movie, CatalogDbContext>>();
+builder.Services.AddScoped<IGenericRepository<Genre>, GenericRepository<Genre, CatalogDbContext>>();
+builder.Services.AddScoped<IGenericRepository<Customer>, GenericRepository<Customer, RentalDbContext>>();
+builder.Services.AddScoped<IGenericRepository<Rental>, GenericRepository<Rental, RentalDbContext>>();
+builder.Services.AddScoped<IGenericRepository<MembershipType>, GenericRepository<MembershipType, RentalDbContext>>();
 
 builder.Services.AddSingleton<ReviewService>();
 builder.Services.AddScoped<RentalService>();
