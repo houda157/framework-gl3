@@ -31,4 +31,6 @@ public class GenericRepository<T, TContext> : IGenericRepository<T>
     public void Update(T entity) => _dbSet.Update(entity);
 
     public void Remove(T entity) => _dbSet.Remove(entity);
+
+    public IQueryable<T> Query() => _dbSet;
 }

@@ -1,6 +1,7 @@
 using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Repositories;
+using AspCoreFirstApp.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
@@ -37,6 +38,8 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IMovieRepository, MovieRepository>();
 // MongoDB: the client is a thread-safe singleton, so the repository can be one too.
 builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
+// Services (I.4).
+builder.Services.AddScoped<IMovieService, MovieService>();
 builder.Services.AddScoped<RentalService>();
 
 var app = builder.Build();

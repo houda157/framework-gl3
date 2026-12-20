@@ -13,4 +13,8 @@ public interface IGenericRepository<T> where T : class
     Task AddAsync(T entity);
     void Update(T entity);
     void Remove(T entity);
+
+    // I.4 / I.5: gives the service an IQueryable so it can compose its own
+    // LINQ (filter, sort, paging). Nothing is executed until ToListAsync().
+    IQueryable<T> Query();
 }
