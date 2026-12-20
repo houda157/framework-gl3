@@ -1,21 +1,20 @@
-using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Repositories;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace AspCoreFirstApp.Controllers
 {
     public class GenreController : Controller
     {
-        private readonly CatalogDbContext _db;
         private readonly IGenericRepository<Genre> _genres;
+        private readonly IUnitOfWork _unitOfWork;
 
-        // Q1: IGenericRepository<Genre> now resolves to GenericRepository<Genre, CatalogDbContext>.
-        public GenreController(CatalogDbContext db, IGenericRepository<Genre> genres)
+        // No DbContext here anymore: reading through the repository (Q1),
+        // saving through the Unit of Work (Q2).
+        public GenreController(IGenericRepository<Genre> genres, IUnitOfWork unitOfWork)
         {
-            _db = db;
             _genres = genres;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<IActionResult> Index()
@@ -28,8 +27,8 @@ namespace AspCoreFirstApp.Controllers
         public async Task<IActionResult> Create([Bind("Name")] Genre genre)
         {
             if (!ModelState.IsValid) return View(genre);
-            _db.Genres.Add(genre);
-            await _db.SaveChangesAsync();
+            await _genres.AddAsync(genre);        // in memory only
+            await _unitOfWork.SaveChangesAsync(); // written to the database here
             return RedirectToAction(nameof(Index));
         }
     }

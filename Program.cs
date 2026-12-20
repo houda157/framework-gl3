@@ -30,6 +30,8 @@ builder.Services.AddScoped<IGenericRepository<Genre>, GenericRepository<Genre, C
 builder.Services.AddScoped<IGenericRepository<Customer>, GenericRepository<Customer, RentalDbContext>>();
 builder.Services.AddScoped<IGenericRepository<Rental>, GenericRepository<Rental, RentalDbContext>>();
 builder.Services.AddScoped<IGenericRepository<MembershipType>, GenericRepository<MembershipType, RentalDbContext>>();
+// Unit of Work (Q2): the single place where SaveChangesAsync() is called.
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services.AddSingleton<ReviewService>();
 builder.Services.AddScoped<RentalService>();
