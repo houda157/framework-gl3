@@ -5,5 +5,55 @@ Même si DbContext était enregistré, le conteneur ne saurait pas lequel des de
 Solution : le repository reçoit le contexte concret avec un paramètre de type en plus, GenericRepository<T, TContext> (Repositories/GenericRepository.cs).
 Dans Program.cs, chaque entité est liée à son contexte : Movie et Genre -> CatalogDbContext, Customer, Rental et MembershipType -> RentalDbContext.
 Les services gardent IGenericRepository<T> et n'ont pas besoin de savoir dans quelle base se trouve l'entité.
-Alternative 1 : mettre TContext aussi dans l'interface, avec une seule ligne d'enregistrement, mais chaque service devrait connaître la base, et une mauvaise paire compile puis plante à l'exécution.
-Alternative 2 : un repository spécifique par contexte, mais le même code CRUD serait dupliqué.
+Q2:
+SaveChangesAsync() n'est pas appelé dans le repository. Il n'est pas non plus appelé directement dans le service, sinon le service dépendrait du DbContext
+On utilise une classe dédiée, le Unit of Work (Repositories/IUnitOfWork.cs et Repositories/UnitOfWork.cs) : les repositories modifient en mémoire, et le service appelle SaveChangesAsync() une seule fois à la fin de l'opération métier.
+Le Unit of Work est enregistré en Scoped dans Program.cs : il reçoit les mêmes instances de DbContext que les repositories de la requête, donc il enregistre leurs changements.
+Q3:
+IGenericRepository<T> est conçu pour EF Core :
+-il repose sur un DbContext et un DbSet<T> ;
+-il repose sur le suivi des modifications : Update et Remove modifient seulement la mémoire, et l'écriture réelle se fait plus tard, avec SaveChangesAsync() dans le Unit of Work ;
+-il utilise des prédicats LINQ traduits en SQL.
+MongoDB n'a rien de tout ça.Hériter obligerait ReviewRepository à implémenter des méthodes qui n'ont pas de sens pour Mongo, comme un Update ou un Remove.
+
+I.5
+SQL généré (page 1, 5 films par page) :
+
+DECLARE @genreId uniqueIdentifier = '3f2b8c4e-5a1d-4e7b-9c60-1d2e3f4a5b6c';
+DECLARE @p int = 0;
+DECLARE @p2 int = 5;
+SELECT [m0].[Id], [m0].[GenreId], [m0].[IsAvailable], [m0].[Name], [g].[Id], [g].[Name]
+FROM (
+    SELECT [m].[Id], [m].[GenreId], [m].[IsAvailable], [m].[Name]
+    FROM [Movies] AS [m]
+    WHERE [m].[IsAvailable] = CAST(1 AS bit) AND [m].[GenreId] = @genreId
+    ORDER BY [m].[Name]
+    OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY
+) AS [m0]
+INNER JOIN [Genres] AS [g] ON [m0].[GenreId] = [g].[Id]
+ORDER BY [m0].[Name]
+
+La pagination apparaît dans la ligne OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY : OFFSET correspond à Skip((page - 1) * pageSize) et FETCH NEXT à Take(pageSize).
+
+SQL avec ToList() placé trop tôt (GetAvailableByGenreTooEarlyAsync, URL avec &tooEarly=true) :
+
+DECLARE @genreId uniqueIdentifier = '3f2b8c4e-5a1d-4e7b-9c60-1d2e3f4a5b6c';
+SELECT [m].[Id], [m].[GenreId], [m].[IsAvailable], [m].[Name], [g].[Id], [g].[Name]
+FROM [Movies] AS [m]
+INNER JOIN [Genres] AS [g] ON [m].[GenreId] = [g].[Id]
+WHERE [m].[IsAvailable] = CAST(1 AS bit) AND [m].[GenreId] = @genreId
+
+Il n'y a plus ni ORDER BY, ni OFFSET / FETCH NEXT : la base renvoie tous les films disponibles du genre.
+
+Q4
+Pourquoi pas de join traduisible en un seul SQL ? Chaque DbContext représente une session avec une base, avec sa propre connexion. EF Core traduit une requête LINQ en SQL pour un seul contexte.
+Stratégie en deux requêtes : (1) récupérer les locations du client dans RentalDbContext ; (2) récupérer en une seule requête les titres des films concernés dans CatalogDbContext avec Contains.
+(3) faire la jointure en mémoire avec un dictionnaire.
+Le risque « N+1 » : faire une requête pour les locations, puis une requête par location pour chercher son film.Avec N locations, on envoie N+1 requêtes à la base.
+
+Q5:
+MovieService dépend de IMovieRepository, qui dépend de CatalogDbContext. Le DbContext est Scoped, donc une instance par requête HTTP. Un Singleton est créé une seule fois et vit tant que l'application tourne. S'il recevait le repository, il garderait pour toujours le même DbContext, celui de la première requête.
+le même DbContext serait partagé par toutes les requêtes, en même temps. Or un DbContext n'est pas thread-safe et ne supporte pas plusieurs opérations en parallèle : on aurait des erreurs comme « A second operation was started on this context instance before a previous operation completed ».
+en Development, la validation des scopes (ValidateScopes / ValidateOnBuild) détecte le problème dès le démarrage.
+Captive dependency : un service à durée de vie longue (Singleton) « capture » une dépendance à durée de vie plus courte (Scoped)
+(Singleton → Singleton ; Scoped → Scoped ou Singleton).
