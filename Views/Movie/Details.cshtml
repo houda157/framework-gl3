@@ -37,14 +37,18 @@
 
 @if (Model.Movie.IsAvailable)
 {
-    <form asp-action="Rent" asp-route-id="@Model.Movie.Id" method="post" class="mb-4">
-        <div class="form-group mb-2" style="max-width: 300px">
-            <label for="customerId" class="control-label">Client</label>
-            <select id="customerId" name="customerId" class="form-control"
-                    asp-items="@(new SelectList(Model.Customers, "Id", "Name"))"></select>
-        </div>
-        <input type="submit" value="Louer" class="btn btn-primary" />
-    </form>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@Model.Movie.Id" method="post" class="mb-4">
+            <input type="submit" value="Louer" class="btn btn-primary" />
+        </form>
+    }
+    else
+    {
+        <p class="mb-4">
+            <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Context.Request.Path">Connectez-vous</a> pour louer ce film.
+        </p>
+    }
 }
 
 <h2>Clients</h2>

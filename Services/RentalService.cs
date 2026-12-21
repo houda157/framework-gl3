@@ -25,10 +25,10 @@ public class RentalService : IRentalService
 
     public async Task<RentResult> RentAsync(int movieId, int customerId)
     {
-        var claimed = await _movies.Query()
-            .Where(m => m.Id == movieId && m.IsAvailable)
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.IsAvailable, false));
-        if (claimed == 0)
+        var movie = await _movies.GetByIdAsync(movieId);
+        if (movie == null)
+            return new RentResult(false, "Ce film n'existe pas.");
+        if (!movie.IsAvailable)
             return new RentResult(false, "Ce film n'est plus disponible.");
 
         await _rentals.AddAsync(new Rental
@@ -37,6 +37,8 @@ public class RentalService : IRentalService
             CustomerId = customerId,
             RentedAt = DateTime.UtcNow
         });
+        movie.IsAvailable = false;
+
         await _unitOfWork.SaveChangesAsync();
         return new RentResult(true);
     }

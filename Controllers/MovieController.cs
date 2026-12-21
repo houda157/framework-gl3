@@ -15,15 +15,12 @@ namespace AspCoreFirstApp.Controllers
     {
         private readonly CatalogDbContext _db;
         private readonly RentalDbContext _rentalDb;
-        private readonly IRentalService _rentals;
         private readonly IReviewRepository _reviews;
 
-        public MovieController(CatalogDbContext db, RentalDbContext rentalDb,
-            IRentalService rentals, IReviewRepository reviews)
+        public MovieController(CatalogDbContext db, RentalDbContext rentalDb, IReviewRepository reviews)
         {
             _db = db;
             _rentalDb = rentalDb;
-            _rentals = rentals;
             _reviews = reviews;
         }
 
@@ -115,19 +112,6 @@ namespace AspCoreFirstApp.Controllers
             {
                 TempData["ReviewError"] = "Impossible d'enregistrer l'avis pour le moment.";
             }
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
-        [Authorize]
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Rent(int id, int customerId)
-        {
-            var result = await _rentals.RentAsync(id, customerId);
-            if (result.Success)
-                TempData["RentSuccess"] = "Film loué avec succès.";
-            else
-                TempData["RentError"] = result.Error;
             return RedirectToAction(nameof(Details), new { id });
         }
 
