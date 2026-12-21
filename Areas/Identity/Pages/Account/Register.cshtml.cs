@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using AspCoreFirstApp.Models;
+using AspCoreFirstApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -12,11 +13,16 @@ public class RegisterModel : PageModel
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly ICustomerAccountService _customerAccounts;
+    private readonly ILogger<RegisterModel> _logger;
 
-    public RegisterModel(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager)
+    public RegisterModel(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager,
+        ICustomerAccountService customerAccounts, ILogger<RegisterModel> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _customerAccounts = customerAccounts;
+        _logger = logger;
     }
 
     [BindProperty]
@@ -59,6 +65,15 @@ public class RegisterModel : PageModel
             foreach (var error in result.Errors)
                 ModelState.AddModelError(string.Empty, error.Description);
             return Page();
+        }
+
+        try
+        {
+            await _customerAccounts.EnsureCustomerAsync(user);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Client non créé pour {Email} : il sera créé à sa première location.", user.Email);
         }
 
         await _signInManager.SignInAsync(user, isPersistent: false);

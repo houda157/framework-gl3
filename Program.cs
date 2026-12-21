@@ -45,6 +45,7 @@ builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 // Services (I.4).
 builder.Services.AddScoped<IMovieService, MovieService>();
 builder.Services.AddScoped<IRentalService, RentalService>();
+builder.Services.AddScoped<ICustomerAccountService, CustomerAccountService>();
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(o => o.SignIn.RequireConfirmedAccount = false)
     .AddRoles<IdentityRole>()
