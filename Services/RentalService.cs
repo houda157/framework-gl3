@@ -123,11 +123,11 @@ public class RentalService : IRentalService
                       .ToList();
     }
 
-    public async Task<RentalDetailsVm?> GetRentalDetailsAsync(int rentalId)
+    public async Task<RentalDetailsVm?> GetRentalDetailsAsync(int rentalId, int customerId)
     {
         var rental = await _rentals.Query()
                                    .Include(r => r.Customer)
-                                   .FirstOrDefaultAsync(r => r.Id == rentalId);
+                                   .FirstOrDefaultAsync(r => r.Id == rentalId && r.CustomerId == customerId);
         if (rental == null)
             return null;
 
