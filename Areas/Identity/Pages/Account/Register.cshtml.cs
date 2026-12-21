@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -66,6 +67,8 @@ public class RegisterModel : PageModel
                 ModelState.AddModelError(string.Empty, error.Description);
             return Page();
         }
+
+        await _userManager.AddToRoleAsync(user, IdentitySeeder.CustomerRole);
 
         try
         {
