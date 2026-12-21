@@ -17,7 +17,7 @@ else
 {
     <table class="table">
         <thead>
-            <tr><th>Film</th><th>Date</th></tr>
+            <tr><th>Film</th><th>Date</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (var item in Model)
@@ -25,6 +25,7 @@ else
                 <tr>
                     <td>@item.Title</td>
                     <td>@item.RentedAt.ToLocalTime().ToString("g")</td>
+                    <td><a asp-action="Details" asp-route-id="@item.Id">Détails</a></td>
                 </tr>
             }
         </tbody>

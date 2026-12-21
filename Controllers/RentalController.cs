@@ -52,4 +52,13 @@ public class RentalController : Controller
 
         return View(await _rentals.GetRentalHistoryAsync(customerId));
     }
+
+    public async Task<IActionResult> Details(int id)
+    {
+        var rental = await _rentals.GetRentalDetailsAsync(id);
+        if (rental == null)
+            return NotFound();
+
+        return View(rental);
+    }
 }

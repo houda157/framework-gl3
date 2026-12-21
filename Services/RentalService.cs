@@ -116,9 +116,33 @@ public class RentalService : IRentalService
 
         return rentals.Select(r => new RentalHistoryItemVm
                       {
+                          Id = r.Id,
                           Title = titles.GetValueOrDefault(r.MovieId, "(film supprimé)"),
                           RentedAt = r.RentedAt
                       })
                       .ToList();
+    }
+
+    public async Task<RentalDetailsVm?> GetRentalDetailsAsync(int rentalId)
+    {
+        var rental = await _rentals.Query()
+                                   .Include(r => r.Customer)
+                                   .FirstOrDefaultAsync(r => r.Id == rentalId);
+        if (rental == null)
+            return null;
+
+        var title = await _movies.Query()
+                                 .Where(m => m.Id == rental.MovieId)
+                                 .Select(m => m.Name)
+                                 .FirstOrDefaultAsync();
+
+        return new RentalDetailsVm
+        {
+            Id = rental.Id,
+            Title = title ?? "(film supprimé)",
+            RentedAt = rental.RentedAt,
+            CustomerName = rental.Customer?.Name ?? "",
+            CustomerEmail = rental.Customer?.Email
+        };
     }
 }

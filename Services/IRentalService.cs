@@ -13,4 +13,5 @@ public interface IRentalService
     Task<double> GetAverageRentalsPerCustomerAsync();
 
     Task<List<RentalHistoryItemVm>> GetRentalHistoryAsync(int customerId);
+    Task<RentalDetailsVm?> GetRentalDetailsAsync(int rentalId);
 }
