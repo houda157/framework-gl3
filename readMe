@@ -5,5 +5,92 @@ Même si DbContext était enregistré, le conteneur ne saurait pas lequel des de
 Solution : le repository reçoit le contexte concret avec un paramètre de type en plus, GenericRepository<T, TContext> (Repositories/GenericRepository.cs).
 Dans Program.cs, chaque entité est liée à son contexte : Movie et Genre -> CatalogDbContext, Customer, Rental et MembershipType -> RentalDbContext.
 Les services gardent IGenericRepository<T> et n'ont pas besoin de savoir dans quelle base se trouve l'entité.
-Alternative 1 : mettre TContext aussi dans l'interface, avec une seule ligne d'enregistrement, mais chaque service devrait connaître la base, et une mauvaise paire compile puis plante à l'exécution.
-Alternative 2 : un repository spécifique par contexte, mais le même code CRUD serait dupliqué.
+Q2:
+SaveChangesAsync() n'est pas appelé dans le repository. Il n'est pas non plus appelé directement dans le service, sinon le service dépendrait du DbContext
+On utilise une classe dédiée, le Unit of Work (Repositories/IUnitOfWork.cs et Repositories/UnitOfWork.cs) : les repositories modifient en mémoire, et le service appelle SaveChangesAsync() une seule fois à la fin de l'opération métier.
+Le Unit of Work est enregistré en Scoped dans Program.cs : il reçoit les mêmes instances de DbContext que les repositories de la requête, donc il enregistre leurs changements.
+Q3:
+IGenericRepository<T> est conçu pour EF Core :
+-il repose sur un DbContext et un DbSet<T> ;
+-il repose sur le suivi des modifications : Update et Remove modifient seulement la mémoire, et l'écriture réelle se fait plus tard, avec SaveChangesAsync() dans le Unit of Work ;
+-il utilise des prédicats LINQ traduits en SQL.
+MongoDB n'a rien de tout ça.Hériter obligerait ReviewRepository à implémenter des méthodes qui n'ont pas de sens pour Mongo, comme un Update ou un Remove.
+
+I.5
+SQL généré (page 1, 5 films par page) :
+
+DECLARE @genreId uniqueIdentifier = '3f2b8c4e-5a1d-4e7b-9c60-1d2e3f4a5b6c';
+DECLARE @p int = 0;
+DECLARE @p2 int = 5;
+SELECT [m0].[Id], [m0].[GenreId], [m0].[IsAvailable], [m0].[Name], [g].[Id], [g].[Name]
+FROM (
+    SELECT [m].[Id], [m].[GenreId], [m].[IsAvailable], [m].[Name]
+    FROM [Movies] AS [m]
+    WHERE [m].[IsAvailable] = CAST(1 AS bit) AND [m].[GenreId] = @genreId
+    ORDER BY [m].[Name]
+    OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY
+) AS [m0]
+INNER JOIN [Genres] AS [g] ON [m0].[GenreId] = [g].[Id]
+ORDER BY [m0].[Name]
+
+La pagination apparaît dans la ligne OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY : OFFSET correspond à Skip((page - 1) * pageSize) et FETCH NEXT à Take(pageSize).
+
+SQL avec ToList() placé trop tôt (GetAvailableByGenreTooEarlyAsync, URL avec &tooEarly=true) :
+
+DECLARE @genreId uniqueIdentifier = '3f2b8c4e-5a1d-4e7b-9c60-1d2e3f4a5b6c';
+SELECT [m].[Id], [m].[GenreId], [m].[IsAvailable], [m].[Name], [g].[Id], [g].[Name]
+FROM [Movies] AS [m]
+INNER JOIN [Genres] AS [g] ON [m].[GenreId] = [g].[Id]
+WHERE [m].[IsAvailable] = CAST(1 AS bit) AND [m].[GenreId] = @genreId
+
+Il n'y a plus ni ORDER BY, ni OFFSET / FETCH NEXT : la base renvoie tous les films disponibles du genre.
+
+Q4
+Pourquoi pas de join traduisible en un seul SQL ? Chaque DbContext représente une session avec une base, avec sa propre connexion. EF Core traduit une requête LINQ en SQL pour un seul contexte.
+Stratégie en deux requêtes : (1) récupérer les locations du client dans RentalDbContext ; (2) récupérer en une seule requête les titres des films concernés dans CatalogDbContext avec Contains.
+(3) faire la jointure en mémoire avec un dictionnaire.
+Le risque « N+1 » : faire une requête pour les locations, puis une requête par location pour chercher son film.Avec N locations, on envoie N+1 requêtes à la base.
+
+Q5:
+MovieService dépend de IMovieRepository, qui dépend de CatalogDbContext. Le DbContext est Scoped, donc une instance par requête HTTP. Un Singleton est créé une seule fois et vit tant que l'application tourne. S'il recevait le repository, il garderait pour toujours le même DbContext, celui de la première requête.
+le même DbContext serait partagé par toutes les requêtes, en même temps. Or un DbContext n'est pas thread-safe et ne supporte pas plusieurs opérations en parallèle : on aurait des erreurs comme « A second operation was started on this context instance before a previous operation completed ».
+en Development, la validation des scopes (ValidateScopes / ValidateOnBuild) détecte le problème dès le démarrage.
+Captive dependency : un service à durée de vie longue (Singleton) « capture » une dépendance à durée de vie plus courte (Scoped)
+(Singleton → Singleton ; Scoped → Scoped ou Singleton).
+
+Q6:
+L'identité est stockée dans une base séparée (IdentityDb) avec son propre contexte AppIdentityDbContext (Data/AppIdentityDbContext.cs), enregistré dans Program.cs avec la chaîne IdentityConnection.
+Les données de sécurité (comptes, mots de passe hachés, rôles) restent séparées des données métier (CinemaDb, RentalDb) et ont leurs propres migrations (Migrations/Identity).
+ApplicationUser hérite de IdentityUser et ajoute City et CustomerId (Models/ApplicationUser.cs).
+CustomerId est un simple int? : on ne peut pas mettre de clé étrangère vers Customer, car Customer est dans une autre base.
+
+Q7:
+Identity est ajouté avec AddDefaultIdentity<ApplicationUser>().AddRoles<IdentityRole>().AddEntityFrameworkStores<AppIdentityDbContext>() dans Program.cs.
+Ordre des middlewares : UseAuthentication() doit être avant UseAuthorization().
+UseAuthentication lit le cookie et remplit HttpContext.User ; UseAuthorization vérifie ensuite [Authorize] avec cet utilisateur.
+Si on inverse, l'autorisation s'exécute alors que User est encore anonyme : un utilisateur connecté est quand même renvoyé vers la page de connexion.
+La vue partielle Views/Shared/_LoginPartial.cshtml est nécessaire car le layout l'affiche (liens Connexion / Inscription / Déconnexion).
+
+Q8:
+À l'inscription, l'utilisateur est créé dans IdentityDb et le client (Customer) dans RentalDb : ce sont deux bases, donc deux transactions, l'ensemble n'est pas atomique.
+Si la création du Customer échoue, le compte existe quand même, avec CustomerId = null.
+Solution : création « paresseuse » avec ICustomerAccountService.EnsureCustomerAsync (Services/CustomerAccountService.cs) : on l'appelle à l'inscription (Areas/Identity/Pages/Account/Register.cshtml.cs, erreur seulement journalisée), puis à nouveau au moment de louer (RentalController.Louer). Si le Customer manque, il est créé à ce moment-là.
+Test : mettre un mauvais nom de base dans DefaultConnection2, s'inscrire : le compte est créé, AspNetUsers.CustomerId reste NULL.
+
+Q9:
+Utilisateur anonyme sur une action [Authorize] : 302 vers /Identity/Account/Login?ReturnUrl=... (challenge, équivalent d'un 401).
+Utilisateur connecté sans le rôle Admin sur une action [Authorize(Roles = "Admin")] : 302 vers /Identity/Account/AccessDenied (forbid, équivalent d'un 403).
+401 = on ne sait pas qui tu es ; 403 = on sait qui tu es, mais tu n'as pas le droit.
+
+Q10:
+Scénario : A et B lisent le même film avec IsAvailable = true, passent tous les deux la vérification, puis enregistrent tous les deux : deux locations pour un seul film.
+Protection : [ConcurrencyCheck] sur Movie.IsAvailable (Models/Movie.cs). L'UPDATE devient UPDATE Movies SET IsAvailable = 0 WHERE Id = @id AND IsAvailable = 1.
+Pour B, 0 ligne modifiée : EF lève DbUpdateConcurrencyException.
+On l'attrape dans RentalService.RentAsync et on renvoie le message « Ce film vient d'être loué par un autre client. ». Le Unit of Work enregistre le catalogue avant RentalDb, donc la location de B n'est jamais écrite.
+Alternative : une colonne [Timestamp] RowVersion, qui détecte toute modification du film, mais demande une nouvelle colonne et provoque des conflits même pour des changements sans rapport avec la location.
+
+Q11:
+Faille (IDOR, Insecure Direct Object Reference) : /Rental/Details/{id} affichait n'importe quelle location. [Authorize] vérifie seulement que l'utilisateur est connecté, pas que la location est à lui : en changeant l'id dans l'URL, un client voyait les locations des autres.
+Correction : contrôle de propriété dans le service. RentalService.GetRentalDetailsAsync(rentalId, customerId) filtre sur r.Id == rentalId && r.CustomerId == customerId ; RentalController.Details passe le CustomerId de l'utilisateur connecté.
+La règle est dans le service pour s'appliquer à tous les appelants.
+On renvoie 404 et pas 403 pour ne pas révéler qu'une location avec cet id existe.
