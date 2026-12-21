@@ -16,6 +16,9 @@ builder.Services.AddDbContext<CatalogDbContext>(options =>
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection2")));
+builder.Services.AddDbContext<AppIdentityDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("IdentityConnection")));
 
 builder.Services.Configure<MongoSettings>(builder.Configuration.GetSection("MongoDb"));
 builder.Services.AddSingleton<IMongoClient>(sp =>
@@ -39,7 +42,7 @@ builder.Services.AddScoped<IMovieRepository, MovieRepository>();
 // MongoDB: the client is a thread-safe singleton, so the repository can be one too.
 builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 // Services (I.4).
-builder.Services.AddSingleton<IMovieService, MovieService>();
+builder.Services.AddScoped<IMovieService, MovieService>();
 builder.Services.AddScoped<IRentalService, RentalService>();
 
 var app = builder.Build();
