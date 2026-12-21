@@ -51,6 +51,14 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(o => o.SignIn.RequireConfir
     .AddEntityFrameworkStores<AppIdentityDbContext>();
 builder.Services.AddRazorPages();
 
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireNonAlphanumeric = false;
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
