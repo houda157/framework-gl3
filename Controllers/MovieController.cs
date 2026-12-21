@@ -3,6 +3,7 @@ using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Repositories;
 using AspCoreFirstApp.Services;
 using AspCoreFirstApp.Models.ViewModel;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,7 @@ namespace AspCoreFirstApp.Controllers
         }
 
         // GET: Movie?sortOrder=name_desc&page=2&pageSize=5
+        [AllowAnonymous]
         public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
         {
             if (pageSize < 1) pageSize = 5;
@@ -56,12 +58,14 @@ namespace AspCoreFirstApp.Controllers
             return View(movies);
         }
 
+        [AllowAnonymous]
         [Route("Movie/released/{year:int:range(1900,2100)}/{month:int:range(1,12)}")]
         public IActionResult ByRelease(int month, int year)
         {
             return Content($"Movies released in {month:00}/{year}");
         }
 
+        [AllowAnonymous]
         public async Task<IActionResult> Details(int id)
         {
             var movie = await _db.Movies.AsNoTracking().Include(m => m.Genre)
@@ -114,6 +118,7 @@ namespace AspCoreFirstApp.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
+        [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Rent(int id, int customerId)
@@ -131,12 +136,14 @@ namespace AspCoreFirstApp.Controllers
                 await _db.Genres.AsNoTracking().OrderBy(g => g.Name).ToListAsync(),
                 "Id", "Name", selected);
 
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create()
         {
             await LoadGenresAsync();
             return View();
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name,GenreId")] Movie movie)
@@ -151,6 +158,7 @@ namespace AspCoreFirstApp.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(int id)
         {
             var movie = await _db.Movies.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id);
@@ -159,6 +167,7 @@ namespace AspCoreFirstApp.Controllers
             return View(movie);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id,  Movie movie)
@@ -177,6 +186,7 @@ namespace AspCoreFirstApp.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
             var movie = await _db.Movies.AsNoTracking().Include(m => m.Genre)
@@ -185,6 +195,7 @@ namespace AspCoreFirstApp.Controllers
             return View(movie);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)

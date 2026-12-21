@@ -1,6 +1,7 @@
 using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Repositories;
 using AspCoreFirstApp.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AspCoreFirstApp.Controllers
@@ -37,8 +38,10 @@ namespace AspCoreFirstApp.Controllers
             return View(movies);
         }
 
+        [Authorize(Roles = "Admin")]
         public IActionResult Create() => View();
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name")] Genre genre)
