@@ -39,7 +39,14 @@ public class RentalService : IRentalService
         });
         movie.IsAvailable = false;
 
-        await _unitOfWork.SaveChangesAsync();
+        try
+        {
+            await _unitOfWork.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new RentResult(false, "Ce film vient d'être loué par un autre client.");
+        }
         return new RentResult(true);
     }
 

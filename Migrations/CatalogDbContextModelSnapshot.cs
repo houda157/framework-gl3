@@ -72,6 +72,7 @@ namespace AspCoreFirstApp.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("IsAvailable")
+                        .IsConcurrencyToken()
                         .HasColumnType("bit");
 
                     b.Property<string>("Name")

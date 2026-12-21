@@ -12,6 +12,7 @@ public class Movie
     [Display(Name = "Nom")]
     public string Name { get; set; } = string.Empty;
 
+    [ConcurrencyCheck]
     public bool IsAvailable { get; set; } = true;
 
     [Display(Name = "Genre")]
